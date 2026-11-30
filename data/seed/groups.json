@@ -1,0 +1,14 @@
+[
+  {
+    "group_id": "grp-pumps",
+    "label": "Équipe pompes"
+  },
+  {
+    "group_id": "grp-compressors",
+    "label": "Équipe compresseurs"
+  },
+  {
+    "group_id": "grp-management",
+    "label": "Administration sans accès documentaire implicite"
+  }
+]

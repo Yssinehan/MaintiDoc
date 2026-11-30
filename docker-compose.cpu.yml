@@ -1,0 +1,78 @@
+# CPU uniquement ; PostgreSQL/Qdrant testés. AIStor reste unhealthy tant que la licence est rejetée.
+name: maintidoc
+services:
+  postgres:
+    image: postgres:17-bookworm@sha256:839fbb5a4942a7758dd93e18b42ea5649807491a0545b5eeeb8f0b8bb11857a5
+    restart: 'no'
+    networks:
+    - private
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    volumes:
+    - postgres-data:/var/lib/postgresql
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?À CONFIRMER avant lancement}
+      POSTGRES_USER: ${POSTGRES_USER:?À CONFIRMER avant lancement}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?À CONFIRMER avant lancement}
+      PGDATA: /var/lib/postgresql/maintidoc-data
+  qdrant:
+    image: qdrant/qdrant:v1.16.0@sha256:1005201498cf927d835383d0f918b17d8c9da7db58550f169f694455e42d78f4
+    restart: 'no'
+    networks:
+    - private
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - >-
+        bash -ec 'exec 3<>/dev/tcp/127.0.0.1/6333; printf "GET
+        /readyz HTTP/1.1\r\nHost: localhost\r\napi-key: %s\r\nConnection:
+        close\r\n\r\n" "$${QDRANT__SERVICE__API_KEY}" >&3; IFS= read -r
+        status <&3; case "$${status}" in HTTP/*\ 200\ *) exit 0;; *) exit 1;;
+        esac'
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    volumes:
+    - qdrant-data:/qdrant/storage
+    environment:
+      QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY:?À CONFIRMER avant lancement}
+  object-storage:
+    image: ${MINIO_IMAGE:?À CONFIRMER avant lancement}
+    restart: 'no'
+    networks:
+    - private
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - ${MINIO_HEALTHCHECK:-exit 1}
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    volumes:
+    - object-data:/mnt/data
+    - type: bind
+      source: ${MINIO_LICENSE_FILE:?À CONFIRMER avant lancement}
+      target: /minio.license
+      read_only: true
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?À CONFIRMER avant lancement}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?À CONFIRMER avant lancement}
+    command:
+    - server
+    - /mnt/data
+    - --license
+    - /minio.license
+networks:
+  private:
+    internal: true
+volumes:
+  postgres-data: {}
+  qdrant-data: {}
+  object-data: {}

@@ -1,0 +1,17 @@
+services:
+  object-storage:
+    image: dxflrs/garage:v2.6.0@sha256:4b5a318fc9fe2fbec5d3af590eeafe05d83492e6411266fa0b9e215c20264013
+    entrypoint: ["/garage"]
+    command: ["server", "--single-node", "--default-bucket"]
+    environment: !override
+      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET:?Configurer le secret RPC}
+      GARAGE_DEFAULT_ACCESS_KEY: ${S3_ACCESS_KEY:?Configurer la clé S3}
+      GARAGE_DEFAULT_SECRET_KEY: ${S3_SECRET_KEY:?Configurer le secret S3}
+      GARAGE_DEFAULT_BUCKET: ${S3_BUCKET:-maintidoc}
+    volumes: !override
+      - garage-data:/var/lib/garage
+      - ./deployment/garage.toml:/etc/garage.toml:ro
+    healthcheck:
+      test: ["CMD", "/garage", "status"]
+volumes:
+  garage-data: {}

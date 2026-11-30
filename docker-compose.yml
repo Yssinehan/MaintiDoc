@@ -1,0 +1,7 @@
+name: maintidoc-demo
+include:
+  - path:
+      - docker-compose.cpu.yml
+      - docker-compose.garage.yml
+      - docker-compose.application.yml
+    env_file: .env.demo

@@ -1,0 +1,331 @@
+:root {
+    --md-ink: #fff3ea;
+    --md-muted: #d8bcb0;
+    --md-line: #57362e;
+    --md-red: #f55543;
+    --md-orange: #ff963f;
+    --md-yellow: #ffd476;
+    --md-gradient: linear-gradient(112deg, var(--md-red), var(--md-orange) 54%, var(--md-yellow));
+}
+
+[data-testid="stAppViewContainer"] {
+    background:
+        radial-gradient(ellipse 50rem 36rem at 105% -18%, #5a211b80, transparent 72%),
+        radial-gradient(ellipse 40rem 34rem at 0 100%, #461b1266, transparent 74%),
+        #100c0d;
+}
+
+[data-testid="stHeader"] {
+    background: transparent;
+}
+
+[data-testid="stDecoration"] {
+    background: var(--md-gradient);
+    height: 2px;
+}
+
+[data-testid="stMainBlockContainer"] {
+    max-width: 73rem;
+    padding: 3.7rem clamp(1.25rem, 4vw, 3rem) 3rem;
+}
+
+.md-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: fit-content;
+    color: var(--md-ink);
+    font-size: 1.42rem;
+    font-weight: 750;
+    letter-spacing: -0.045em;
+}
+
+.md-brand-accent {
+    color: var(--md-yellow);
+}
+
+.md-brand-mark {
+    display: grid;
+    grid-auto-flow: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.16rem;
+    width: 2.55rem;
+    height: 2.55rem;
+    flex: 0 0 auto;
+    border-radius: 0.8rem;
+    background: var(--md-gradient);
+    box-shadow: 0 0 1.5rem #ff763b3b, inset 0 0 0 1px #fff1;
+}
+
+.md-brand-mark i {
+    width: 0.17rem;
+    border-radius: 1rem;
+    background: #24100e;
+    transform: skew(-17deg);
+}
+
+.md-brand-mark i:nth-child(1) { height: 0.55rem; }
+.md-brand-mark i:nth-child(2) { height: 1.10rem; }
+.md-brand-mark i:nth-child(3) { height: 0.77rem; }
+
+.st-key-login-layout {
+    margin-top: clamp(1rem, 4vw, 3rem);
+    border: 1px solid #633a31;
+    border-radius: 1.6rem;
+    padding: clamp(0.65rem, 1.8vw, 1.1rem);
+    background: linear-gradient(135deg, #271818, #191213 65%);
+    box-shadow: 0 2rem 6rem #0006;
+}
+
+.st-key-login-layout [data-testid="stHorizontalBlock"] {
+    gap: clamp(1rem, 4vw, 3rem);
+}
+
+.md-login-intro,
+.md-workspace-intro {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border: 1px solid #714335;
+    background:
+        linear-gradient(#ffb0770c 1px, transparent 1px),
+        linear-gradient(90deg, #ffb0770c 1px, transparent 1px),
+        radial-gradient(ellipse at 96% 98%, #9e3425 0%, #55221a 34%, transparent 68%),
+        linear-gradient(145deg, #361d1b, #25181a 54%, #291517);
+    background-size: 2rem 2rem, 2rem 2rem, auto, auto;
+}
+
+.md-login-intro {
+    display: flex;
+    min-height: 28rem;
+    align-items: flex-start;
+    padding: clamp(2rem, 5vw, 3.65rem) clamp(1.45rem, 4vw, 3.2rem);
+    border-radius: 1.05rem;
+}
+
+.md-login-copy {
+    position: relative;
+    z-index: 1;
+}
+
+.md-login-intro h1,
+.md-workspace-intro h1 {
+    margin: 0;
+    padding: 0;
+    color: var(--md-ink);
+    font-family: ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+    font-weight: 760;
+    letter-spacing: -0.073em;
+    line-height: 1.04;
+}
+
+.md-login-intro h1 {
+    max-width: 12ch;
+    font-size: clamp(2.15rem, 4.4vw, 3.8rem);
+}
+
+.md-login-intro h1 span,
+.md-workspace-intro h1 span {
+    color: var(--md-yellow);
+    background: linear-gradient(102deg, #ff9264, #ffb85f 56%, var(--md-yellow));
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.md-login-intro p {
+    max-width: 34ch;
+    margin: 1.25rem 0 0;
+    color: var(--md-muted);
+    font-size: 1.05rem;
+    line-height: 1.55;
+}
+
+.md-orbit {
+    position: absolute;
+    z-index: -1;
+    width: min(26rem, 85%);
+    right: -15%;
+    bottom: -43%;
+    aspect-ratio: 1;
+    border: 1px solid #ffba7452;
+    border-radius: 50%;
+    background:
+        repeating-radial-gradient(circle, transparent 0 8%, #ffb9702c 8.2% 8.45%, transparent 8.65% 12%),
+        radial-gradient(circle, #ff8e4436, transparent 64%);
+    pointer-events: none;
+}
+
+.md-orbit::before,
+.md-orbit::after {
+    content: "";
+    position: absolute;
+    inset: 7%;
+    border-radius: 50%;
+}
+
+.md-orbit::before {
+    background: conic-gradient(from 54deg, transparent 18%, #ef4b39 42%, #ffe68d 55%, transparent 74%);
+    mask-image: radial-gradient(circle, transparent 67.5%, #000 68.3% 69.3%, transparent 70%);
+}
+
+.md-orbit::after {
+    inset: 21%;
+    border: 1px dashed #ffbd754d;
+    box-shadow: 0 0 2.5rem #ff692832, inset 0 0 2rem #ff692824;
+}
+
+[data-testid="stForm"],
+.st-key-response-panel {
+    border: 1px solid var(--md-line);
+    border-radius: 1.05rem;
+    background: linear-gradient(150deg, #251918, #1b1314 65%);
+    padding: clamp(1rem, 2.7vw, 1.75rem);
+}
+
+.st-key-login-layout [data-testid="stForm"] {
+    background: transparent;
+    border: 0;
+    padding: 1rem clamp(1rem, 3vw, 2.1rem) 1rem 0;
+}
+
+.st-key-login-layout [data-testid="stForm"] h2 {
+    padding: 0 0 0.65rem;
+    font-family: ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+    font-size: clamp(1.6rem, 2.8vw, 2.2rem);
+    letter-spacing: -0.05em;
+}
+
+[data-testid="stBaseButton-primary"],
+[data-testid="stBaseButton-primaryFormSubmit"] {
+    border: 0;
+    color: #20110b;
+    background: var(--md-gradient);
+    box-shadow: 0 0.45rem 1.35rem #f466282b;
+    font-weight: 700;
+}
+
+[data-testid="stBaseButton-primary"]:hover,
+[data-testid="stBaseButton-primaryFormSubmit"]:hover {
+    color: #20110b;
+    filter: brightness(1.1);
+}
+
+[data-testid="stAppViewContainer"] :is(button, input, textarea, [role="combobox"]):focus-visible {
+    outline: 2px solid var(--md-yellow);
+    outline-offset: 2px;
+}
+
+.st-key-workspace-nav [data-testid="stHorizontalBlock"] {
+    align-items: center;
+}
+
+.md-workspace-intro {
+    margin: 0.45rem 0 0.55rem;
+    border-radius: 1.05rem;
+    padding: clamp(1.25rem, 4vw, 2.35rem);
+}
+
+.md-workspace-intro h1 {
+    font-size: clamp(2rem, 5vw, 3.25rem);
+}
+
+.md-workspace-intro .md-orbit {
+    width: min(22rem, 42%);
+    right: -4%;
+    bottom: -140%;
+}
+
+.st-key-response-panel {
+    margin-top: 0.5rem;
+}
+
+.st-key-response-panel [data-testid="stText"] {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.md-request-pending {
+    position: fixed;
+    z-index: 20;
+    bottom: max(1.2rem, env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: calc(100vw - 2rem);
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.8rem 1.15rem;
+    border: 1px solid #8a4e37;
+    border-radius: 0.85rem;
+    background: #281917;
+    color: var(--md-ink);
+    box-shadow: 0 0.65rem 1.8rem #0007;
+    font-weight: 600;
+    pointer-events: none;
+}
+
+.md-request-wheel {
+    flex: 0 0 auto;
+    width: 1.1rem;
+    height: 1.1rem;
+    border: 2px solid #ff9a503d;
+    border-top-color: var(--md-yellow);
+    border-right-color: var(--md-orange);
+    border-radius: 50%;
+    animation: md-request-spin 0.8s linear infinite;
+}
+
+@keyframes md-request-spin {
+    to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .md-request-wheel { animation: none; }
+}
+
+@media (max-width: 720px) {
+    [data-testid="stMainBlockContainer"] {
+        padding: 3.2rem 1rem 2rem;
+    }
+
+    .st-key-login-layout [data-testid="stHorizontalBlock"] {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .st-key-login-layout [data-testid="stColumn"] {
+        width: 100%;
+        flex: 1 1 auto;
+    }
+
+    .st-key-login-layout [data-testid="stForm"] {
+        padding: 0.5rem 0.75rem 0.75rem;
+    }
+
+    .md-login-intro {
+        min-height: 15rem;
+        padding: 1.45rem 1rem;
+    }
+
+    .md-login-intro p {
+        margin-top: 0.8rem;
+    }
+
+    .md-orbit {
+        right: -18%;
+        bottom: -62%;
+    }
+
+    .st-key-workspace-nav [data-testid="stHorizontalBlock"] {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) max-content;
+        gap: 0.5rem;
+    }
+
+    .st-key-workspace-nav [data-testid="stColumn"] {
+        min-width: 0 !important;
+        width: auto !important;
+    }
+}

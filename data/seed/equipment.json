@@ -1,0 +1,101 @@
+[
+  {
+    "equipment_id": "SAN-LAB-2000",
+    "family": "san",
+    "model": "SAN-LAB 2000",
+    "access_group_ids": [
+      "grp-pumps"
+    ],
+    "synthetic": true
+  },
+  {
+    "equipment_id": "DEMO-P01",
+    "family": "pompes",
+    "model": "MODEL-FICTIF-P01",
+    "access_group_ids": [
+      "grp-pumps"
+    ],
+    "synthetic": true
+  },
+  {
+    "equipment_id": "DEMO-P02",
+    "family": "pompes",
+    "model": "MODEL-FICTIF-P02",
+    "access_group_ids": [
+      "grp-pumps"
+    ],
+    "synthetic": true
+  },
+  {
+    "equipment_id": "DEMO-P03",
+    "family": "pompes",
+    "model": "MODEL-FICTIF-P03",
+    "access_group_ids": [
+      "grp-pumps"
+    ],
+    "synthetic": true
+  },
+  {
+    "equipment_id": "DEMO-P04",
+    "family": "pompes",
+    "model": "MODEL-FICTIF-P04",
+    "access_group_ids": [
+      "grp-pumps"
+    ],
+    "synthetic": true
+  },
+  {
+    "equipment_id": "DEMO-P05",
+    "family": "pompes",
+    "model": "MODEL-FICTIF-P05",
+    "access_group_ids": [
+      "grp-pumps"
+    ],
+    "synthetic": true
+  },
+  {
+    "equipment_id": "DEMO-C01",
+    "family": "compresseurs",
+    "model": "MODEL-FICTIF-C01",
+    "access_group_ids": [
+      "grp-compressors"
+    ],
+    "synthetic": true
+  },
+  {
+    "equipment_id": "DEMO-C02",
+    "family": "compresseurs",
+    "model": "MODEL-FICTIF-C02",
+    "access_group_ids": [
+      "grp-compressors"
+    ],
+    "synthetic": true
+  },
+  {
+    "equipment_id": "DEMO-C03",
+    "family": "compresseurs",
+    "model": "MODEL-FICTIF-C03",
+    "access_group_ids": [
+      "grp-compressors"
+    ],
+    "synthetic": true
+  },
+  {
+    "equipment_id": "DEMO-C04",
+    "family": "compresseurs",
+    "model": "MODEL-FICTIF-C04",
+    "access_group_ids": [
+      "grp-compressors"
+    ],
+    "synthetic": true
+  },
+  {
+    "equipment_id": "DEMO-C05",
+    "family": "compresseurs",
+    "model": "MODEL-FICTIF-C05",
+    "access_group_ids": [
+      "grp-compressors"
+    ],
+    "synthetic": true
+  }
+]

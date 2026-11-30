@@ -1,0 +1,35 @@
+[
+  {
+    "user_id": "tech-pumps",
+    "display_name": "Technicien fictif Pompes",
+    "role": "technician",
+    "group_ids": [
+      "grp-pumps"
+    ]
+  },
+  {
+    "user_id": "tech-compressors",
+    "display_name": "Technicien fictif Compresseurs",
+    "role": "technician",
+    "group_ids": [
+      "grp-compressors"
+    ]
+  },
+  {
+    "user_id": "manager-demo",
+    "display_name": "Responsable fictif",
+    "role": "manager",
+    "group_ids": [
+      "grp-pumps",
+      "grp-compressors"
+    ]
+  },
+  {
+    "user_id": "admin-demo",
+    "display_name": "Administrateur fictif",
+    "role": "admin",
+    "group_ids": [
+      "grp-management"
+    ]
+  }
+]

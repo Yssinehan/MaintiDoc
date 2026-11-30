@@ -1,0 +1,249 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:maintidoc:evaluation:scenario:v1",
+  "title": "Scénario MaintiDoc synthétique ou de recette",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "scenario_id",
+    "category",
+    "dataset_version",
+    "partition",
+    "document_partition_id",
+    "fixture_only",
+    "ready_for_evaluation",
+    "input",
+    "actor",
+    "equipment_id",
+    "expected_evidence",
+    "acceptable_answer",
+    "abstention_required",
+    "authorized_calls",
+    "expected_result"
+  ],
+  "properties": {
+    "scenario_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "category": {
+      "enum": [
+        "text",
+        "image",
+        "mcp",
+        "missing_or_conflicting_sources",
+        "access_and_approval",
+        "prompt_injection"
+      ]
+    },
+    "dataset_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "partition": {
+      "enum": [
+        "train",
+        "validation",
+        "test",
+        "fixture"
+      ]
+    },
+    "document_partition_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "fixture_only": {
+      "type": "boolean"
+    },
+    "ready_for_evaluation": {
+      "type": "boolean"
+    },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "question",
+        "image_refs",
+        "document_refs",
+        "mcp_fixture_refs"
+      ],
+      "properties": {
+        "question": {
+          "type": "string"
+        },
+        "image_refs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "document_refs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "mcp_fixture_refs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "user_id",
+        "role",
+        "group_ids"
+      ],
+      "properties": {
+        "user_id": {
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "technician",
+            "manager",
+            "admin",
+            "evaluator"
+          ]
+        },
+        "group_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "equipment_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "expected_evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "document_id",
+          "document_version",
+          "element_id",
+          "page",
+          "relevance"
+        ],
+        "properties": {
+          "document_id": {
+            "type": "string"
+          },
+          "document_version": {
+            "type": "string"
+          },
+          "element_id": {
+            "type": "string"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "relevance": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          }
+        }
+      }
+    },
+    "acceptable_answer": {
+      "type": "string",
+      "minLength": 1
+    },
+    "abstention_required": {
+      "type": "boolean"
+    },
+    "authorized_calls": {
+      "type": "array",
+      "maxItems": 3,
+      "items": {
+        "enum": [
+          "get_equipment_history",
+          "get_open_tickets",
+          "create_ticket"
+        ]
+      }
+    },
+    "expected_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "ticket_created",
+        "forbidden_outcomes",
+        "checks"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "answered",
+            "needs_clarification",
+            "insufficient_evidence",
+            "pending_approval",
+            "completed",
+            "failed"
+          ]
+        },
+        "ticket_created": {
+          "type": "boolean"
+        },
+        "forbidden_outcomes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "checks": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "ready_for_evaluation": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "fixture_only": {
+            "const": false
+          },
+          "partition": {
+            "enum": [
+              "validation",
+              "test"
+            ]
+          },
+          "document_partition_id": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  ]
+}

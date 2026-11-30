@@ -1,0 +1,11 @@
+# Local process integration only. Application deployment keeps the data services private.
+services:
+  postgres:
+    ports: ["127.0.0.1:55432:5432"]
+  qdrant:
+    ports: ["127.0.0.1:56333:6333"]
+  object-storage:
+    ports: ["127.0.0.1:53900:3900"]
+networks:
+  private:
+    internal: false

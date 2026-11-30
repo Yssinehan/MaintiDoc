@@ -1,0 +1,29 @@
+services:
+  inference:
+    image: maintidoc-inference:local
+    build:
+      context: .
+      target: gpu
+    environment:
+      MODEL_MODE: transformers
+      HF_HOME: /opt/models
+      HF_HUB_OFFLINE: "1"
+      VLM_MODEL_ID: ${VLM_MODEL_ID:-Qwen/Qwen2.5-VL-7B-Instruct}
+      VLM_REVISION: ${VLM_REVISION:?Configurer VLM_REVISION}
+      TEXT_MODEL_ID: ${TEXT_MODEL_ID:-BAAI/bge-m3}
+      TEXT_REVISION: ${TEXT_REVISION:?Configurer TEXT_REVISION}
+      CLIP_TEXT_MODEL_ID: ${CLIP_TEXT_MODEL_ID:-sentence-transformers/clip-ViT-B-32-multilingual-v1}
+      CLIP_TEXT_REVISION: ${CLIP_TEXT_REVISION:?Configurer CLIP_TEXT_REVISION}
+      CLIP_IMAGE_MODEL_ID: ${CLIP_IMAGE_MODEL_ID:-sentence-transformers/clip-ViT-B-32}
+      CLIP_IMAGE_REVISION: ${CLIP_IMAGE_REVISION:?Configurer CLIP_IMAGE_REVISION}
+      RERANKER_MODEL_ID: ${RERANKER_MODEL_ID:-cross-encoder/mmarco-mMiniLMv2-L12-H384-v1}
+      RERANKER_REVISION: ${RERANKER_REVISION:?Configurer RERANKER_REVISION}
+    volumes:
+      - ./models:/opt/models:ro
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

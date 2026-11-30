@@ -1,0 +1,47 @@
+[
+  {
+    "ticket_id": "DEMO-TKT-01",
+    "equipment_id": "DEMO-P01",
+    "created_at": "2026-10-02T09:00:00Z",
+    "status": "open",
+    "title": "Demande documentaire fictive",
+    "description": "Vérifier la disponibilité du manuel autorisé.",
+    "synthetic": true
+  },
+  {
+    "ticket_id": "DEMO-TKT-02",
+    "equipment_id": "DEMO-P03",
+    "created_at": "2026-10-02T09:00:00Z",
+    "status": "open",
+    "title": "Demande documentaire fictive",
+    "description": "Vérifier la disponibilité du manuel autorisé.",
+    "synthetic": true
+  },
+  {
+    "ticket_id": "DEMO-TKT-03",
+    "equipment_id": "DEMO-P05",
+    "created_at": "2026-10-02T09:00:00Z",
+    "status": "open",
+    "title": "Demande documentaire fictive",
+    "description": "Vérifier la disponibilité du manuel autorisé.",
+    "synthetic": true
+  },
+  {
+    "ticket_id": "DEMO-TKT-04",
+    "equipment_id": "DEMO-C02",
+    "created_at": "2026-10-02T09:00:00Z",
+    "status": "open",
+    "title": "Demande documentaire fictive",
+    "description": "Vérifier la disponibilité du manuel autorisé.",
+    "synthetic": true
+  },
+  {
+    "ticket_id": "DEMO-TKT-05",
+    "equipment_id": "DEMO-C04",
+    "created_at": "2026-10-02T09:00:00Z",
+    "status": "open",
+    "title": "Demande documentaire fictive",
+    "description": "Vérifier la disponibilité du manuel autorisé.",
+    "synthetic": true
+  }
+]

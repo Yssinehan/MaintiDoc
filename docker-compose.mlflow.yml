@@ -1,0 +1,33 @@
+services:
+  mlflow:
+    image: maintidoc-mlflow:3.18.0
+    build:
+      context: .
+      dockerfile: deployment/Dockerfile.mlflow
+    command:
+      - mlflow
+      - server
+      - --host
+      - 0.0.0.0
+      - --artifacts-destination
+      - /mlflow/artifacts
+      - --allowed-hosts
+      - mlflow:5000,localhost:5000,127.0.0.1:5000
+      - --workers
+      - "1"
+    environment:
+      MLFLOW_BACKEND_STORE_URI: ${MLFLOW_BACKEND_STORE_URI:?Configurer le DSN de MLflow}
+    volumes:
+      - mlflow-data:/mlflow
+    networks: [private]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:5000/health',timeout=3).close()"]
+      interval: 10s
+      timeout: 5s
+      start_period: 45s
+      retries: 8
+volumes:
+  mlflow-data: {}

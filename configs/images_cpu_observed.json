@@ -1,0 +1,38 @@
+{
+  "checked_on": "2026-11-09",
+  "digest_type": "Docker-Content-Digest du manifeste/index, plateforme CPU à confirmer",
+  "candidates": {
+    "postgres": {
+      "tag": "postgres:17-bookworm",
+      "digest": "sha256:839fbb5a4942a7758dd93e18b42ea5649807491a0545b5eeeb8f0b8bb11857a5",
+      "runtime_tested": false,
+      "security_reviewed": false
+    },
+    "qdrant": {
+      "tag": "qdrant/qdrant:v1.16.0",
+      "digest": "sha256:1005201498cf927d835383d0f918b17d8c9da7db58550f169f694455e42d78f4",
+      "runtime_tested": false,
+      "security_reviewed": false
+    }
+  },
+  "minio": {
+    "status": "official_image_pinned_but_runtime_unhealthy_license_rejected",
+    "registry": "quay.io",
+    "repository": "minio/aistor/minio",
+    "tag": "RELEASE.2026-09-19T17-05-25Z.hotfix.175a5c7f2f85",
+    "digest": "sha256:98fa28a4cc2a390ba5cb52d37c8372be2b604995feccd5fc7e95d72e65c7120c",
+    "version_verified_from_image": "RELEASE.2026-09-19T17-05-25Z.hotfix.175a5c7f2f85",
+    "official_installation": "https://docs.min.io/aistor/installation/container/install/",
+    "license": "MinIO AIStor License; local file was supplied but rejected by the server",
+    "healthcheck": {
+      "endpoint": "/minio/health/ready",
+      "tool_verified_in_image": "/usr/bin/curl",
+      "runtime_tested": true,
+      "result": "HTTP 503; service unhealthy while license is rejected"
+    },
+    "runtime_tested": true,
+    "runtime_healthy": false,
+    "security_reviewed": false,
+    "notes": "Public pull and manifest digest verified on 2026-11-09. Compose uses the documented /mnt/data path, --license option, read-only license bind, and documented root credential variables. Server liveness returned HTTP 200 but readiness returned HTTP 503; startup logs classified the supplied license as rejected. Log contents and license contents were not displayed."
+  }
+}

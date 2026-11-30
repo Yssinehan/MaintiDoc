@@ -1,0 +1,110 @@
+x-app: &app
+  image: maintidoc-runtime:local
+  build:
+    context: .
+    target: runtime
+  networks: [private]
+  init: true
+  restart: "no"
+  user: "${MAINTIDOC_UID:-10001}:${MAINTIDOC_GID:-10001}"
+x-db: &db
+  DATABASE_URL: ${DATABASE_URL:?Configurer DATABASE_URL}
+x-objects: &objects
+  S3_ENDPOINT: ${S3_ENDPOINT:-object-storage:3900}
+  S3_REGION: ${S3_REGION:-garage}
+  S3_BUCKET: ${S3_BUCKET:-maintidoc}
+  S3_ACCESS_KEY: ${S3_ACCESS_KEY:?Configurer S3_ACCESS_KEY}
+  S3_SECRET_KEY: ${S3_SECRET_KEY:?Configurer S3_SECRET_KEY}
+x-tls: &tls
+  MAINTIDOC_CA: /run/tls/ca.pem
+services:
+  inference:
+    <<: *app
+    command: ["python", "-m", "uvicorn", "services.inference.app:app", "--host", "0.0.0.0", "--port", "8002", "--limit-concurrency", "5", "--no-access-log"]
+    environment:
+      MAINTIDOC_DEMO: ${MAINTIDOC_DEMO:-1}
+      MODEL_MODE: ${MODEL_MODE:-fixture}
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8002/ready',timeout=3).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+  mcp-maintenance:
+    <<: *app
+    command: ["python", "-m", "uvicorn", "services.mcp_maintenance.server:app", "--host", "0.0.0.0", "--port", "8001", "--ssl-certfile", "/run/tls/mcp-maintenance.pem", "--ssl-keyfile", "/run/tls/mcp-maintenance.key", "--no-access-log"]
+    environment:
+      <<: [*db, *tls]
+    volumes:
+      - ./secrets/demo/ca.pem:/run/tls/ca.pem:ro
+      - ./secrets/demo/mcp-maintenance.pem:/run/tls/mcp-maintenance.pem:ro
+      - ./secrets/demo/mcp-maintenance.key:/run/tls/mcp-maintenance.key:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import ssl; from urllib.request import urlopen; urlopen('https://localhost:8001/ready',context=ssl.create_default_context(cafile='/run/tls/ca.pem'),timeout=3).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+  ingestion-worker:
+    <<: *app
+    command: ["python", "-m", "core.ingestion.worker"]
+    mem_limit: "1500m"
+    cpus: 1.5
+    environment:
+      <<: [*db, *objects]
+      QDRANT_API_KEY: ${QDRANT_API_KEY:?Configurer QDRANT_API_KEY}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+      object-storage:
+        condition: service_healthy
+      inference:
+        condition: service_healthy
+  api:
+    <<: *app
+    command: ["python", "-m", "uvicorn", "services.api.app:app", "--host", "0.0.0.0", "--port", "8000", "--ssl-certfile", "/run/tls/api.pem", "--ssl-keyfile", "/run/tls/api.key", "--no-access-log"]
+    environment:
+      <<: [*db, *objects, *tls]
+      QDRANT_API_KEY: ${QDRANT_API_KEY:?Configurer QDRANT_API_KEY}
+      MCP_CLIENT_SECRET: ${MCP_CLIENT_SECRET:?Configurer MCP_CLIENT_SECRET}
+      APPROVAL_SECRET: ${APPROVAL_SECRET:?Configurer APPROVAL_SECRET}
+    volumes:
+      - ./secrets/demo/ca.pem:/run/tls/ca.pem:ro
+      - ./secrets/demo/api.pem:/run/tls/api.pem:ro
+      - ./secrets/demo/api.key:/run/tls/api.key:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      inference:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import ssl; from urllib.request import urlopen; urlopen('https://localhost:8000/api/ready',context=ssl.create_default_context(cafile='/run/tls/ca.pem'),timeout=3).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+  ui:
+    <<: *app
+    image: maintidoc-ui:local
+    build:
+      context: .
+      target: ui
+    networks: [private, frontend]
+    command: ["python", "-m", "streamlit", "run", "apps/ui/app.py", "--server.address=0.0.0.0", "--server.headless=true", "--browser.gatherUsageStats=false", "--server.maxUploadSize=10"]
+    ports: ["127.0.0.1:8501:8501"]
+    environment:
+      <<: *tls
+    volumes:
+      - ./secrets/demo/ca.pem:/run/tls/ca.pem:ro
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8501/_stcore/health',timeout=3).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+networks:
+  frontend: {}

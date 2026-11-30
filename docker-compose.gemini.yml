@@ -1,0 +1,13 @@
+services:
+  inference:
+    environment:
+      MODEL_MODE: gemini
+    networks: [private, gemini-egress]
+    secrets: [gemini_api_key]
+
+networks:
+  gemini-egress: {}
+
+secrets:
+  gemini_api_key:
+    file: ./secrets/demo/gemini_api_key.txt

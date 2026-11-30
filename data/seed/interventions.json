@@ -1,0 +1,82 @@
+[
+  {
+    "intervention_id": "DEMO-INT-01",
+    "equipment_id": "DEMO-P01",
+    "date": "2026-10-01",
+    "status": "completed",
+    "description": "Inspection visuelle fictive, sans diagnostic technique.",
+    "synthetic": true
+  },
+  {
+    "intervention_id": "DEMO-INT-02",
+    "equipment_id": "DEMO-P02",
+    "date": "2026-10-01",
+    "status": "completed",
+    "description": "Inspection visuelle fictive, sans diagnostic technique.",
+    "synthetic": true
+  },
+  {
+    "intervention_id": "DEMO-INT-03",
+    "equipment_id": "DEMO-P03",
+    "date": "2026-10-01",
+    "status": "completed",
+    "description": "Inspection visuelle fictive, sans diagnostic technique.",
+    "synthetic": true
+  },
+  {
+    "intervention_id": "DEMO-INT-04",
+    "equipment_id": "DEMO-P04",
+    "date": "2026-10-01",
+    "status": "completed",
+    "description": "Inspection visuelle fictive, sans diagnostic technique.",
+    "synthetic": true
+  },
+  {
+    "intervention_id": "DEMO-INT-05",
+    "equipment_id": "DEMO-P05",
+    "date": "2026-10-01",
+    "status": "completed",
+    "description": "Inspection visuelle fictive, sans diagnostic technique.",
+    "synthetic": true
+  },
+  {
+    "intervention_id": "DEMO-INT-06",
+    "equipment_id": "DEMO-C01",
+    "date": "2026-10-01",
+    "status": "completed",
+    "description": "Inspection visuelle fictive, sans diagnostic technique.",
+    "synthetic": true
+  },
+  {
+    "intervention_id": "DEMO-INT-07",
+    "equipment_id": "DEMO-C02",
+    "date": "2026-10-01",
+    "status": "completed",
+    "description": "Inspection visuelle fictive, sans diagnostic technique.",
+    "synthetic": true
+  },
+  {
+    "intervention_id": "DEMO-INT-08",
+    "equipment_id": "DEMO-C03",
+    "date": "2026-10-01",
+    "status": "completed",
+    "description": "Inspection visuelle fictive, sans diagnostic technique.",
+    "synthetic": true
+  },
+  {
+    "intervention_id": "DEMO-INT-09",
+    "equipment_id": "DEMO-C04",
+    "date": "2026-10-01",
+    "status": "completed",
+    "description": "Inspection visuelle fictive, sans diagnostic technique.",
+    "synthetic": true
+  },
+  {
+    "intervention_id": "DEMO-INT-10",
+    "equipment_id": "DEMO-C05",
+    "date": "2026-10-01",
+    "status": "completed",
+    "description": "Inspection visuelle fictive, sans diagnostic technique.",
+    "synthetic": true
+  }
+]

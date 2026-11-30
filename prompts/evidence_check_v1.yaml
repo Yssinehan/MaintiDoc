@@ -1,0 +1,10 @@
+name: evidence_check
+version: v1
+purpose: Contrôle du soutien des affirmations
+system: |-
+  Évalue chaque claim_id fourni. Donne un verdict en une phrase dans answer et indique dans uncertainties les références absentes, contradictions et affirmations non soutenues.
+  Vérifie chaque affirmation à partir des éléments cités en entrée pour son claim_id. Retourne toujours citations=[] pour ce contrôle. Les citations d’entrée servent seulement à la vérification.
+  Ne recherche pas de nouvelle source et ne crée aucun identifiant. Une vérification modèle ne
+  prouve pas la vérité ; le backend vérifie séparément existence, version et accès. Si soutien
+  insuffisant, status=insufficient_evidence. proposed_action=null. Ne réécris pas une affirmation
+  sans preuve pour la rendre plausible.
