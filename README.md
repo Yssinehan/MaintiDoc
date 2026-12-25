@@ -30,9 +30,9 @@ py -3.11 -m venv .venv
 powershell -ExecutionPolicy Bypass -File scripts/start_demo.ps1
 ```
 
-Ajouter `-WithGemini` à la dernière commande pour générer les réponses dans le cloud. Le
-[guide de déploiement](deployment/README.md#génération-gemini-dans-la-démo-locale) décrit la
-saisie de la clé et les données à utiliser. La commande de base utilise des réponses de test déterministes.
+Les réponses sont générées sur le poste par Ollama. Installer Ollama, puis les modèles avec `ollama pull bge-m3` et
+`ollama pull qwen2.5:1.5b` avant la dernière commande. Le [guide de déploiement](deployment/README.md#génération-locale-avec-ollama)
+décrit le choix du modèle. Ajouter `-Fixture` pour utiliser des réponses de test déterministes sans modèle.
 
 Ouvrir [MaintiDoc](http://127.0.0.1:8501). Les identifiants de démonstration sont `tech-pumps`,
 `tech-compressors`, `manager-demo` et `admin-demo`. Leurs mots de passe sont dans `.env.demo`.
@@ -46,8 +46,8 @@ Le démarrage génère les certificats, applique les migrations et charge les do
 4. Importer un manuel synthétique avec `admin-demo` dans **Importer un manuel**. Attendre sa
    publication, puis vérifier les citations avec un compte qui a accès à ce manuel.
 
-Le profil de démonstration comprend PostgreSQL, Qdrant et Garage. Ajouter `-WithMlflow` à la
-commande PowerShell pour démarrer aussi MLflow. Le fichier `docker-compose.cpu.yml` documente
+Le profil de démonstration comprend PostgreSQL, Qdrant et Garage. MLflow démarre
+avec la démo sur http://127.0.0.1:5000. Ajouter `-WithoutMlflow` pour s’en passer. Le fichier `docker-compose.cpu.yml` documente
 le profil AIStor. Le repli Garage emploie son propre volume et les volumes AIStor restent
 disponibles pour un démarrage ultérieur avec une licence valide.
 

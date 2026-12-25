@@ -1,9 +1,12 @@
 import hashlib
+import logging
 import os
 import re
+import unicodedata
 from collections import defaultdict
 from contextlib import closing
 
+import httpx
 from qdrant_client import QdrantClient, models
 
 from core.security.database import db
@@ -11,6 +14,7 @@ from core.security.identity import identity
 from schemas.inference import EmbeddingInput, RerankInput
 from services.inference.client import embed, rerank
 
+logger = logging.getLogger(__name__)
 COLLECTIONS = {"text": "maintidoc_text", "image": "maintidoc_image"}
 
 
@@ -71,21 +75,48 @@ def fuse(rankings: list[list[str]], k: int = 60) -> list[str]:
     return sorted(scores, key=lambda identifier: (-scores[identifier], identifier))
 
 
+def lexical_ranking(connection, question: str, versions: list[str]) -> list[str]:
+    """Rank exact French terms with PostgreSQL, ignoring accents on both sides."""
+    folded = "".join(
+        char for char in unicodedata.normalize("NFKD", question.lower()) if not unicodedata.combining(char)
+    )
+    words = list(dict.fromkeys(re.findall(r"[a-z0-9]{2,}", folded)))[:24]
+    if not words:
+        return []
+    rows = connection.execute(
+        """WITH query AS (SELECT to_tsquery('french', %s) AS value),
+           passages AS (
+               SELECT id, to_tsvector('french', regexp_replace(
+                   translate(lower(body), 'àâäéèêëîïôöùûüç’', 'aaaeeeeiioouuuc '), '[^a-z0-9]+', ' ', 'g'
+               )) AS words FROM elements WHERE version_id=ANY(%s::uuid[]) AND body<>''
+           )
+           SELECT id FROM passages, query WHERE words @@ value
+           ORDER BY ts_rank(words, value) DESC, id LIMIT 20""",
+        (" | ".join(words), versions),
+    )
+    return [str(row["id"]) for row in rows]
+
+
 def retrieve(user_id: str, question: str, equipment: dict | None, photo: str | None) -> list[dict]:
     with db() as connection:
         user = identity(connection, user_id)
         versions = eligible_versions(connection, user["groups"], equipment)
+        rankings = [lexical_ranking(connection, question, versions)] if versions else []
     if not versions:
         return []
     query_filter = models.Filter(must=[
         models.FieldCondition(key="version_id", match=models.MatchAny(any=versions)),
     ])
-    rankings = []
     with closing(vector_store()) as client:
         for branch in COLLECTIONS:
-            queries = embed(EmbeddingInput(
-                branch=branch, texts=[question], images=[photo] if photo and branch == "image" else [],
-            ))
+            try:
+                queries = embed(EmbeddingInput(
+                    branch=branch, texts=[question], images=[photo] if photo and branch == "image" else [],
+                ))
+            except httpx.HTTPError as error:
+                # Exact terms still identify passages when the encoder is unavailable.
+                logger.warning("Encodage %s indisponible : %s", branch, type(error).__name__)
+                continue
             name = collection_name(branch, queries.revision)
             if not client.collection_exists(name):
                 continue

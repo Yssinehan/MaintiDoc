@@ -9,6 +9,9 @@ Utiliser un bot de démonstration dédié, un chat privé et un corpus fictif au
 à transiter par Telegram. Les questions, photos et réponses de ce canal transitent
 par Telegram. Les identifiants MaintiDoc sont configurés côté déploiement.
 
+Démarrage rapide : `scripts/start_telegram.ps1` demande le jeton en saisie masquée, trouve la conversation et
+lance le client. L’option `-Stop` l’arrête. Les étapes manuelles suivent.
+
 1. Créer le bot de démonstration avec BotFather et lui envoyer /start depuis le chat autorisé.
    Relever l’identifiant numérique du chat via getUpdates depuis une session privée,
    en prenant soin de garder le jeton hors des journaux et de l’historique de commandes.

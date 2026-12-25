@@ -102,6 +102,21 @@ def operations(_user: AdminUser) -> dict:
     return {"requests": requests, "documents": documents, "audit_events": audit_events}
 
 
+@router.get("/api/admin/feedback")
+def feedback_summary(_user: AdminUser) -> dict:
+    with db() as connection:
+        totals = connection.execute(
+            """SELECT count(*) FILTER (WHERE helpful) AS helpful,
+                      count(*) FILTER (WHERE NOT helpful) AS unhelpful FROM feedback"""
+        ).fetchone()
+        comments = connection.execute(
+            """SELECT f.updated::date::text AS date,f.helpful,left(r.input->>'question',160) AS question,f.comment
+               FROM feedback f JOIN requests r ON r.id=f.request_id
+               ORDER BY f.updated DESC LIMIT 20"""
+        ).fetchall()
+    return {**totals, "recent": comments}
+
+
 @router.put("/api/admin/users/{user_id}/groups")
 def change_groups(user_id: str, payload: Groups, user: AdminUser) -> dict:
     with db() as connection:

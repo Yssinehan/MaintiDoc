@@ -2,6 +2,7 @@ import base64
 import hashlib
 import io
 import json
+import logging
 import math
 import os
 import re
@@ -23,25 +24,41 @@ from schemas.inference import (
     RerankInput,
     RerankOutput,
 )
-from services.inference import gemini
+from services.inference import local
 
 
 @asynccontextmanager
 async def lifespan(server: FastAPI):
     with httpx.Client(trust_env=False) as client:
-        server.state.gemini_client = client
+        server.state.model_client = client
+        if os.environ.get("MODEL_MODE") == "ollama":
+            threading.Thread(target=warm_model, args=(client,), daemon=True).start()
         yield
+
+
+def warm_model(client: httpx.Client) -> None:
+    try:
+        with LOCK:
+            local.warm(client)
+    except HTTPException as error:
+        logger.warning("Préchargement du modèle local : %s", error.detail)
 
 
 app = FastAPI(title="MaintiDoc inference", docs_url=None, redoc_url=None, lifespan=lifespan)
 PROMPTS = Path(__file__).resolve().parents[2] / "prompts"
 LOCK = threading.Lock()
+logger = logging.getLogger(__name__)
 
 
 def fixture_retrieval() -> bool:
     return os.environ.get("MAINTIDOC_DEMO") == "1" and os.environ.get("MODEL_MODE") in {
-        "fixture", "gemini",
+        "fixture", "ollama",
     }
+
+
+def require_demo() -> None:
+    if not fixture_retrieval():
+        raise HTTPException(503, "Le modèle Ollama est réservé au mode de démonstration.")
 
 
 def system_prompt(name: str) -> str:
@@ -116,10 +133,10 @@ def health() -> dict:
 
 @app.get("/ready")
 def ready() -> dict:
-    if os.environ.get("MODEL_MODE") == "gemini":
-        if not fixture_retrieval():
-            raise HTTPException(503, "Gemini est réservé au mode de démonstration.")
-        gemini.api_key()
+    if os.environ.get("MODEL_MODE") == "ollama":
+        require_demo()
+        for model in (local.model_name(), local.embedding_model()):
+            local.revision(app.state.model_client, model)
     elif not fixture_retrieval():
         try:
             for name in ("TEXT", "CLIP_TEXT", "CLIP_IMAGE", "RERANKER", "VLM"):
@@ -135,6 +152,9 @@ def embed(payload: EmbeddingInput) -> Embeddings:
         raise HTTPException(422, "La branche texte accepte uniquement du texte.")
     if not payload.texts and not payload.images or any(len(text) > 6000 for text in payload.texts):
         raise HTTPException(422, "Entrée d’encodage hors limites.")
+    if os.environ.get("MODEL_MODE") == "ollama" and payload.branch == "text":
+        require_demo()
+        return local.embed(app.state.model_client, payload.texts)
     if fixture_retrieval():
         return Embeddings(
             revision="fixture-" + payload.branch,
@@ -157,6 +177,10 @@ def embed(payload: EmbeddingInput) -> Embeddings:
 
 @app.post("/rerank", response_model=RerankOutput)
 def rerank(payload: RerankInput) -> RerankOutput:
+    if fixture_retrieval() and os.environ.get("MODEL_MODE") == "ollama":
+        return RerankOutput(
+            revision="lexical-v1", scores=local.lexical_scores(payload.question, payload.documents),
+        )
     if fixture_retrieval():
         question = fixture_vector(payload.question)
         return RerankOutput(revision="fixture", scores=[
@@ -197,23 +221,13 @@ def generate(payload: GenerateInput) -> Generation:
     mode = os.environ.get("MODEL_MODE")
     if mode == "fixture" and fixture_retrieval():
         return Generation(text=fixture_generation(payload), revision="fixture")
+    if mode == "ollama":
+        require_demo()
+        with LOCK:
+            return local.generate(payload, app.state.model_client)
     system = system_prompt(payload.prompt)
     schema = (PROMPTS.parent / "schemas" / "response.schema.json").read_text(encoding="utf-8")
     data = json.dumps(payload.data, ensure_ascii=False)
-    if mode == "gemini":
-        if not fixture_retrieval():
-            raise HTTPException(503, "Gemini est réservé au mode de démonstration.")
-        try:
-            images = [decode_image(value) for value in payload.images]
-        except (OSError, ValueError, Image.DecompressionBombError):
-            raise HTTPException(422, "Image illisible ou hors limites.") from None
-        response_schema = json.loads(schema)
-        if payload.prompt == "evidence_check":
-            response_schema["properties"]["citations"]["maxItems"] = 0
-        return gemini.generate(
-            system, data, response_schema, images, client=getattr(app.state, "gemini_client", None),
-            model=gemini.ALTERNATE_MODEL if payload.alternate else gemini.MODEL,
-        )
     messages = [
         {"role": "system", "content": [{"type": "text", "text": system + "\n" + schema}]},
         {"role": "user", "content": [

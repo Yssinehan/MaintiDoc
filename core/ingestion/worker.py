@@ -15,7 +15,7 @@ from core.security.database import audit, db
 from schemas.inference import EmbeddingInput
 from services.inference.client import embed
 
-EXTRACTION_VERSION = "pymupdf-tesseract-v2"
+EXTRACTION_VERSION = "pymupdf-tesseract-v3"
 logger = logging.getLogger(__name__)
 
 

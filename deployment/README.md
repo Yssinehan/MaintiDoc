@@ -16,25 +16,26 @@ Dans Streamlit, le compte administrateur peut ouvrir l’onglet **Exploitation**
 les demandes et les événements d’audit agrégés des dernières 24 heures ainsi que l’état des imports.
 Le [client Telegram de démonstration](telegram.md) se lance séparément avec un compte technicien.
 
-## Génération Gemini dans la démo locale
+## Génération locale avec Ollama
 
-Dans PowerShell, lancer la démo avec l’option `-WithGemini`, puis saisir la clé Gemini à la
-première exécution. La saisie est masquée. Le fichier `secrets/demo/gemini_api_key.txt` reste
-hors du dépôt et Docker l’expose uniquement au service d’inférence.
+`scripts/start_demo.ps1` relie le service d’inférence au serveur Ollama du poste. La question et
+les extraits du manuel ne sont envoyés à aucun service de génération externe.
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts/start_demo.ps1 -WithGemini
+ollama pull qwen2.5:1.5b
+powershell -ExecutionPolicy Bypass -File scripts/start_demo.ps1
 ```
 
-La génération Gemini 3.5 Flash-Lite utilise la recherche locale de démonstration et peut
-réemployer le corpus déjà indexé par cette démo. Le serveur envoie à Gemini la question,
-les preuves autorisées retenues et, le cas échéant, les images. Utiliser le manuel SAN fictif
-et des questions de test avec l’[offre gratuite de Gemini](https://aistudio.google.com/docs/terms#data-use-unpaid).
-La limite de traitement, la validation des citations et l’approbation des tickets sont
-appliquées par MaintiDoc. Sur une indisponibilité temporaire, le flux essaie Gemini 3.1 Flash-Lite
-dans le même budget. Si la génération reste indisponible, MaintiDoc affiche des extraits cités
-des documents accessibles ou signale l’absence d’extrait utilisable. Relancer la commande sans
-`-WithGemini` pour revenir aux réponses de test.
+Utiliser `-Model <nom>` pour choisir un autre modèle texte installé. Sur un poste sans GPU dédié,
+vérifier que la réponse tient dans le budget de 60 secondes par demande.
+
+1. PostgreSQL recherche les mots exacts et Qdrant les vecteurs de démonstration. Le service fusionne les classements.
+2. Le modèle reçoit au plus trois extraits et rédige une réponse courte.
+3. Le serveur rattache chaque phrase à l’extrait dont elle reprend les termes et retire les phrases sans appui.
+4. Sans phrase appuyée, MaintiDoc s’abstient. Si Ollama est arrêté, il affiche des extraits cités du manuel.
+
+Ce contrôle compare des mots et des codes. Il ne détecte pas toutes les erreurs de sens. Le modèle
+texte n’analyse pas les photos. MaintiDoc le signale et répond avec le manuel.
 
 ## Interface sur Streamlit Community Cloud
 
@@ -49,7 +50,7 @@ Dans **Advanced settings → Secrets**, définir `API_URL` à la racine du fichi
 API_URL = "https://api.example.org"
 ```
 
-La clé Gemini est configurée sur le service d’inférence. Le [guide de déploiement Streamlit](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy)
+Le [guide de déploiement Streamlit](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy)
 décrit la sélection du dépôt, de la branche et du point d’entrée.
 
 ## GPU

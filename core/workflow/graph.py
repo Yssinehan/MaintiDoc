@@ -14,6 +14,8 @@ from core.retrieval.search import evidence_query, retrieve
 from core.security.approvals import create_draft, load_draft, token_for
 from core.security.database import audit, db
 from core.security.identity import Denied
+from core.workflow.agent import SECOND_SEARCH_SECONDS, choose_tools, reformulate
+from core.workflow.risk import blocked_operation
 from core.workflow.state import (
     BudgetExceeded,
     authorized_request,
@@ -36,6 +38,7 @@ DOCUMENT_REFERENCE = re.compile(r"\b[a-z]{2,}(?:-[a-z0-9]+)*-[0-9]+\b")
 class GraphState(TypedDict, total=False):
     request_id: str
     user_id: str
+    query: str
     next: str
 
 
@@ -154,14 +157,16 @@ def documentary_excerpts(request: dict, rows: list[dict]) -> ResponseEnvelope:
     return envelope(request, "answered", answer, citations=citations)
 
 
-async def documentary(request: dict, equipment: dict | None) -> ResponseEnvelope:
+async def documentary(request: dict, equipment: dict | None, query: str | None = None) -> ResponseEnvelope:
     request_id = str(request["id"])
     payload = request["input"]
+    question = query or payload["question"]
     key = payload.get("photo_key")
     data = {
         "request_id": request_id, "trace_id": str(request["trace_id"]),
-        "user_input": payload["question"], "equipment_context": equipment,
+        "user_input": question, "equipment_context": equipment,
     }
+    observed = ""
     photo = base64.b64encode(await asyncio.to_thread(get, key, MAX_IMAGE)).decode() if key else None
     photos = [photo] if photo else []
     visual_unavailable = False
@@ -173,10 +178,15 @@ async def documentary(request: dict, equipment: dict | None) -> ResponseEnvelope
         else:
             if visual.status == "needs_clarification":
                 return visual
-            data["visual_observations"] = visual.answer
-    rows = await asyncio.to_thread(retrieve, request["user_id"], payload["question"], equipment, photo)
+            observed = data["visual_observations"] = visual.answer
+            # A code read on the photo identifies the manual entry when the question has none.
+            codes = DOCUMENT_REFERENCE.findall(observed.lower())
+            alarms = [code.upper() for code in dict.fromkeys(codes) if code.startswith("al-")]
+            if alarms and not DOCUMENT_REFERENCE.search(question.lower()):
+                question = data["user_input"] = f"Que signifie {alarms[0]} ?"
+    rows = await asyncio.to_thread(retrieve, request["user_id"], question, equipment, photo)
     if visual_unavailable:
-        return documentary_excerpts(request, rows)
+        photos = []
     if not rows:
         return envelope(request, "insufficient_evidence", "Aucune preuve documentaire autorisée.")
     proofs = [prompt_proof(row) for row in rows]
@@ -223,7 +233,22 @@ async def documentary(request: dict, equipment: dict | None) -> ResponseEnvelope
         current = evidence_query(connection, list(cited_ids), user["groups"])
     if verification.status != "answered" or len(current) != len(cited_ids):
         return envelope(request, "insufficient_evidence", "Le soutien des affirmations est insuffisant.")
+    if visual_unavailable:
+        answer.uncertainties.append("La photo n’a pas été analysée. La réponse vient uniquement du manuel.")
+    elif observed:
+        answer.uncertainties.append(f"Lecture automatique de la photo, à confirmer sur place : {observed}.")
+    if query:
+        answer.uncertainties.append("Réponse obtenue après une seconde recherche reformulée.")
     return answer
+
+
+async def second_search(request: dict, equipment: dict | None, query: str) -> ResponseEnvelope:
+    try:
+        return await documentary(request, equipment, query)
+    except (BudgetExceeded, GenerationUnavailable):
+        return envelope(
+            request, "insufficient_evidence", "Les preuves disponibles ne précisent pas l’information demandée.",
+        )
 
 
 async def fetch_history(request: dict, equipment_id: str) -> None:
@@ -245,8 +270,21 @@ async def process_request(state: GraphState) -> dict:
     request_id = str(request["id"])
     payload = request["input"]
     action = payload["action"]
-    if equipment and not request["history"] and (payload["history"] or action == "history"):
-        await fetch_history(request, equipment["id"])
+    if action == "question" and (category := blocked_operation(payload["question"])):
+        with db() as connection:
+            audit(connection, "risk_gate", category, request["user_id"], request_id)
+        save(request_id, envelope(
+            request, "insufficient_evidence",
+            "Action refusée. MaintiDoc ne pilote aucun équipement. Préparez un ticket pour un technicien habilité.",
+        ))
+        return {"next": "end"}
+    query = state.get("query")
+    if not query:
+        tools = choose_tools(payload, equipment)
+        with db() as connection:
+            audit(connection, "agent_plan", ",".join(tools) or action, request["user_id"], request_id)
+        if equipment and not request["history"] and "get_equipment_history" in tools:
+            await fetch_history(request, equipment["id"])
     if action == "history":
         answer = (
             envelope(request, "completed", "Historique de maintenance disponible.")
@@ -270,13 +308,28 @@ async def process_request(state: GraphState) -> dict:
         return {"next": "approval"}
     elif action == "ticket":
         answer = envelope(request, "needs_clarification", clarification_question="Quel équipement est concerné ?")
+    elif query:
+        answer = await second_search(request, equipment, query)
     else:
         answer = await documentary(request, equipment)
+        if (
+            answer.status == "insufficient_evidence" and reformulate(payload["question"])
+            and remaining(request_id) > SECOND_SEARCH_SECONDS
+        ):
+            return {"next": "reformulate"}
     if answer.status == "needs_clarification":
         pause(request_id, answer)
     else:
         save(request_id, answer)
-    return {"next": "end"}
+    return {"next": "end", "query": ""}
+
+
+def prepare_second_search(state: GraphState) -> dict:
+    """Second and last search: the stored query prevents another loop."""
+    request, _ = load_authorized_request(state)
+    with db() as connection:
+        audit(connection, "agent_plan", "second_search", request["user_id"], str(request["id"]))
+    return {"query": reformulate(request["input"]["question"])}
 
 
 def await_approval(_state: GraphState) -> dict:
@@ -340,11 +393,15 @@ def reject(state: GraphState) -> dict:
 
 builder = StateGraph(GraphState)
 builder.add_node("compose", process_request)
+builder.add_node("reformulate", prepare_second_search)
 builder.add_node("await_approval", await_approval)
 builder.add_node("create_ticket", create_ticket)
 builder.add_node("reject", reject)
 builder.add_edge(START, "compose")
-builder.add_conditional_edges("compose", lambda state: state["next"], {"approval": "await_approval", "end": END})
+builder.add_conditional_edges("compose", lambda state: state["next"], {
+    "approval": "await_approval", "reformulate": "reformulate", "end": END,
+})
+builder.add_edge("reformulate", "compose")
 builder.add_conditional_edges("await_approval", lambda state: state["next"], {"approve": "create_ticket", "reject": "reject"})
 builder.add_edge("create_ticket", END)
 builder.add_edge("reject", END)

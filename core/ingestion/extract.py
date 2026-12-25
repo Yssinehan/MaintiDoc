@@ -60,6 +60,14 @@ def raster(page, clip=None, scale: float = 2.0) -> pymupdf.Pixmap:
     return page.get_pixmap(matrix=pymupdf.Matrix(scale, scale), clip=clip, alpha=False)
 
 
+def page_image(blob: bytes, number: int, bbox: list[float]) -> bytes:
+    """Render one source page with the cited area outlined."""
+    with pymupdf.open(stream=blob, filetype="pdf") as document:
+        page = document[number - 1]
+        page.draw_rect(pymupdf.Rect(bbox) + (-3, -3, 3, 3), color=(0.85, 0.35, 0.05), width=1.5)
+        return raster(page, scale=1.6).tobytes("jpeg")
+
+
 def ocr(page) -> list[tuple]:
     pixmap = raster(page)
     image = Image.frombytes("RGB", (pixmap.width, pixmap.height), pixmap.samples)
@@ -83,6 +91,28 @@ def ocr(page) -> list[tuple]:
     return results
 
 
+def join_lines(blocks: list[tuple]) -> list[tuple]:
+    """Rebuild paragraphs from PDFs that store each printed line as a separate block."""
+    joined: list[tuple] = []
+    height = 0.0
+    for box, text in blocks:
+        single = "\n" not in text
+        size = box[3] - box[1]
+        if joined and single and height:
+            previous, before = joined[-1]
+            if (
+                abs(previous[0] - box[0]) <= 2 and abs(size - height) <= height * .1
+                and -height * .3 <= box[1] - previous[3] <= height * .6
+                and previous[2] - previous[0] >= 300 and len(before) + len(text) < 1100
+            ):
+                area = (min(previous[0], box[0]), previous[1], max(previous[2], box[2]), box[3])
+                joined[-1] = (area, f"{before} {text}")
+                continue
+        joined.append((box, text))
+        height = size if single else 0.0
+    return joined
+
+
 def extract_pdf(blob: bytes) -> list[Extracted]:
     if len(blob) > MAX_PDF or not blob.startswith(b"%PDF-"):
         raise ValueError("Type ou taille PDF invalide.")
@@ -92,10 +122,10 @@ def extract_pdf(blob: bytes) -> list[Extracted]:
         for page in document:
             number = page.number + 1
             label = page.get_label() or str(number)
-            blocks = [
+            blocks = join_lines([
                 (tuple(block[:4]), block[4].strip()) for block in page.get_text("blocks")
                 if block[6] == 0 and block[4].strip()
-            ]
+            ])
             use_ocr = sum(len(text) for _, text in blocks) < 32
             for area, text in (ocr(page) if use_ocr else blocks):
                 for offset in range(0, len(text), 1800):

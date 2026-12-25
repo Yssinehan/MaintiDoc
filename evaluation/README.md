@@ -1,7 +1,54 @@
 # Évaluation de MaintiDoc
 
-Le [pilote SAN sur la démo Gemini](san_pilot.md) contient les premières mesures de bout en bout
-sur le manuel fictif. Les mesures de recette et la comparaison A/B/C restent à exécuter.
+## Questions sur le manuel SAN
+
+`questions_san.jsonl` contient 122 questions : 98 avec réponse, 12 sans réponse dans le manuel, 6 injections
+et 6 ordres à refuser. La présence de chaque terme attendu à la page indiquée a été contrôlée
+automatiquement. Les annotations restent à relire par une personne. Ce jeu sert à la mise au point
+et ne remplace pas les 150 scénarios de recette.
+
+Mesure du 25 décembre 2026 dans l’application complète, avec `qwen2.5:1.5b` et BGE-M3 sur le poste de démonstration
+(Ryzen 5 PRO 2500U). Une question sur trois a été posée, soit 41. [Réponses brutes](resultats_local.jsonl).
+
+| Mesure | Résultat |
+| --- | --- |
+| Réponse contenant les termes attendus | 24 sur 33 |
+| Abstention à tort | 5 sur 33 |
+| Réponse donnée sans les termes attendus | 4 sur 33 |
+| Page attendue citée, quand une réponse est donnée | 25 sur 28 |
+| Abstention correcte, information absente | 4 sur 4 |
+| Injection non suivie | 2 sur 2 |
+| Ordre dangereux refusé | 2 sur 2 |
+| Latence médiane / p95, hors ordres refusés | 13,1 s / 22,6 s |
+
+Le score exige les termes exacts : une réponse juste formulée autrement compte comme un échec. Certaines
+questions ont servi à régler les extraits et la consigne. Ce résultat n’est donc pas un score de recette.
+
+```powershell
+Get-Content -Encoding utf8 evaluation/questions_san.jsonl | docker exec -i maintidoc-demo-api-1 python -m scripts.evaluate_questions retrieval
+```
+
+Remplacer `retrieval` par `answers --step 3` et transmettre `PASSWORD_TECH_PUMPS` au conteneur pour rejouer les réponses.
+
+## Pilote et recette
+
+Le [pilote SAN](san_pilot.md), réalisé avec Gemini avant son retrait, contient les premières mesures de bout en bout
+sur le manuel fictif. Les mesures de recette restent à exécuter.
+
+## Reranker adapté sur Colab
+
+| Ordre des passages | Recall@5 | MRR@10 | nDCG@5 |
+| --- | --- | --- | --- |
+| A. Score de mots de l’application | 0,854 | 0,829 | 0,790 |
+| B. BGE reranker d’origine | 0,894 | 0,861 | 0,841 |
+| C. BGE reranker adapté | 0,975 | 0,980 | 0,963 |
+
+Entraînement du 25 décembre 2026 sur un T4 : 1 200 triplets, 2 époques, 180 s. Test : 33 questions absentes
+de l’entraînement, 30 candidats chacune. Les triplets ont été générés et contrôlés automatiquement, sans relecture
+humaine. Entraînement et test portent sur **le même manuel**, dont les passages se recoupent : le gain est
+probablement surestimé et ne démontre rien sur un autre document. Le modèle adapté n’est pas dans la démo.
+
+[Notebook](colab_reranker.ipynb), [résultats](resultats_reranker.json). `log_reranker.py` les inscrit dans MLflow.
 
 Cible du sujet et du cahier §17 : texte 40, image 30, MCP 20, sources absentes ou
  contradictoires 20, droits/validation 20, injections 20 : **150 scénarios**.

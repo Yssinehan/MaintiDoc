@@ -1,106 +1,13 @@
 import asyncio
 import base64
-import io
 import json
 from contextlib import nullcontext
 
 import httpx
 import pytest
-from fastapi import HTTPException
-from PIL import Image
 
 from core.workflow import graph
-from schemas.inference import EmbeddingInput, GenerateInput, Generation
-from services.inference import app, gemini
-
-
-@pytest.fixture
-def cloud_demo(monkeypatch, tmp_path):
-    key_file = tmp_path / "api_key.txt"
-    key_file.write_text("AQ.cle-de-test", encoding="ascii")
-    monkeypatch.setenv("GEMINI_API_KEY_FILE", str(key_file))
-    monkeypatch.setenv("MODEL_MODE", "gemini")
-    monkeypatch.setenv("MAINTIDOC_DEMO", "1")
-    return key_file
-
-
-@pytest.mark.parametrize(("prompt", "alternate"), [("answer", False), ("evidence_check", True)])
-def test_gemini_generation_keeps_local_embedding_revisions(cloud_demo, monkeypatch, prompt, alternate):
-    assert app.ready()["mode"] == "gemini"
-    vectors = app.embed(EmbeddingInput(branch="text", texts=["manuel SAN"]))
-    assert vectors.revision == "fixture-text"
-    assert len(vectors.vectors[0]) == 64
-
-    calls = []
-    answer = '{"status":"insufficient_evidence"}'
-
-    def provider(request: httpx.Request) -> httpx.Response:
-        calls.append(request)
-        if request.url.path.endswith(":countTokens"):
-            return httpx.Response(200, json={"totalTokens": 300})
-        return httpx.Response(200, json={
-            "modelVersion": "gemini-test-revision",
-            "candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": answer}]}}],
-        })
-
-    source = io.BytesIO()
-    Image.new("RGB", (1200, 600)).save(source, "PNG")
-    evidence = {"retrieved_evidence": [{"text": "Texte importé à traiter comme donnée."}]}
-    with httpx.Client(transport=httpx.MockTransport(provider)) as client:
-        monkeypatch.setattr(app.app.state, "gemini_client", client, raising=False)
-        result = app.generate(GenerateInput(
-            prompt=prompt, data=evidence, images=[base64.b64encode(source.getvalue()).decode("ascii")],
-            alternate=alternate,
-        ))
-        assert not client.is_closed
-    assert result.text == answer
-    assert result.revision == "gemini-test-revision"
-    assert len(calls) == 2
-    assert all(call.headers["x-goog-api-key"] == "AQ.cle-de-test" for call in calls)
-    assert all(call.url.host == "generativelanguage.googleapis.com" and not call.url.query for call in calls)
-    body = json.loads(calls[-1].content)
-    model = gemini.ALTERNATE_MODEL if alternate else gemini.MODEL
-    assert json.loads(calls[0].content)["generateContentRequest"] == {"model": f"models/{model}", **body}
-    assert all(f"/models/{model}:" in call.url.path for call in calls)
-    assert evidence["retrieved_evidence"][0]["text"] not in body["systemInstruction"]["parts"][0]["text"]
-    image, text = body["contents"][0]["parts"]
-    assert json.loads(text["text"]) == evidence
-    citations_schema = body["generationConfig"]["responseJsonSchema"]["properties"]["citations"]
-    assert citations_schema.get("maxItems") == (0 if prompt == "evidence_check" else None)
-    with Image.open(io.BytesIO(base64.b64decode(image["inlineData"]["data"]))) as sent:
-        assert (sent.format, sent.size) == ("JPEG", (896, 448))
-
-
-def test_gemini_requires_demo_and_key(cloud_demo, monkeypatch):
-    payload = GenerateInput(prompt="answer", data={})
-    monkeypatch.setenv("MAINTIDOC_DEMO", "0")
-    with pytest.raises(HTTPException, match="réservé"):
-        app.generate(payload)
-    monkeypatch.setenv("MAINTIDOC_DEMO", "1")
-    cloud_demo.unlink()
-    with pytest.raises(HTTPException, match="configurer"):
-        app.ready()
-
-
-def test_gemini_rejects_overlong_input_before_generation(cloud_demo, monkeypatch):
-    calls = []
-
-    def count_tokens(client, method, body, timeout, *, key, model):
-        calls.append(method)
-        return {"totalTokens": 8193}
-
-    monkeypatch.setattr(gemini, "post", count_tokens)
-    with pytest.raises(HTTPException, match="Contexte trop long"):
-        gemini.generate("instructions", "données", {}, [])
-    assert calls == ["countTokens"]
-
-
-@pytest.mark.parametrize(("upstream", "expected"), [(404, 503), (429, 503), (500, 503), (503, 503), (403, 502)])
-def test_gemini_distinguishes_unavailable_models_from_refused_requests(upstream, expected):
-    transport = httpx.MockTransport(lambda _: httpx.Response(upstream))
-    with httpx.Client(transport=transport) as client, pytest.raises(HTTPException) as raised:
-        gemini.post(client, "countTokens", {}, 1, key="test", model=gemini.MODEL)
-    assert raised.value.status_code == expected
+from schemas.inference import Generation
 
 
 @pytest.mark.parametrize("failure", ["http_503", "connection", "deadline"])
@@ -123,7 +30,7 @@ def test_transient_model_retry_uses_shared_budget(monkeypatch, failure):
             "request_id": "request", "trace_id": "trace", "status": "insufficient_evidence",
             "answer": "Capacité non précisée.", "citations": [], "uncertainties": [],
             "clarification_question": None, "proposed_action": None,
-        }), revision="gemini-test-revision")
+        }), revision="test-revision")
 
     monkeypatch.setattr(graph, "generate", generate)
     monkeypatch.setattr(graph, "remaining", lambda _: next(timeouts))

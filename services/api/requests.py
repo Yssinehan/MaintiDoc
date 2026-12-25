@@ -6,8 +6,8 @@ from fastapi.responses import JSONResponse, Response
 from psycopg.types.json import Jsonb
 from pydantic import Field
 
-from core.ingestion.extract import clean_image
-from core.ingestion.objects import MAX_IMAGE, get, put, remove
+from core.ingestion.extract import clean_image, page_image
+from core.ingestion.objects import MAX_IMAGE, MAX_PDF, get, put, remove
 from core.retrieval.search import evidence_query
 from core.security.approvals import approve, draft_hash, load_draft, public_draft
 from core.security.database import audit, db
@@ -24,6 +24,11 @@ router = APIRouter()
 class Clarification(ContractModel):
     answer: str = Field(min_length=1, max_length=1600)
     equipment_id: EquipmentId | None = None
+
+
+class Feedback(ContractModel):
+    helpful: bool
+    comment: str = Field(default="", max_length=500)
 
 
 class EditDraft(DraftInput):
@@ -104,6 +109,22 @@ def get_history(request_id: uuid.UUID, user: User) -> dict:
     with db() as connection:
         row, _, _ = authorized_request(connection, str(request_id), user["id"])
         return row["history"] or {"interventions": [], "tickets": []}
+
+
+@router.put("/api/requests/{request_id}/feedback")
+def rate_answer(request_id: uuid.UUID, payload: Feedback, user: User) -> dict:
+    with db() as connection:
+        row, _, _ = authorized_request(connection, str(request_id), user["id"])
+        if row["response"] is None:
+            raise HTTPException(409, "La réponse n’est pas encore disponible.")
+        connection.execute(
+            """INSERT INTO feedback (request_id,user_id,helpful,comment) VALUES (%s,%s,%s,%s)
+               ON CONFLICT (request_id) DO UPDATE
+               SET helpful=EXCLUDED.helpful,comment=EXCLUDED.comment,updated=now()""",
+            (request_id, user["id"], payload.helpful, payload.comment.strip()),
+        )
+        audit(connection, "feedback", "recorded", user["id"], request_id)
+    return {"status": "recorded"}
 
 
 @router.post("/api/requests/{request_id}/clarify", response_model=ResponseEnvelope)
@@ -221,6 +242,22 @@ async def reject_draft(request: Request, draft_id: uuid.UUID, payload: Decision,
             audit(connection, "approval", "rejected", user["id"], id_)
         await run(request.app.state.checkpointer, graph_state(id_, user), "reject")
     return get_result(id_, user["id"])
+
+
+@router.get("/api/evidence/{element_id}/page")
+def evidence_page(element_id: uuid.UUID, user: User) -> Response:
+    with db() as connection:
+        rows = evidence_query(connection, [str(element_id)], user["groups"])
+        if not rows:
+            raise Denied()
+        source = connection.execute(
+            "SELECT object_key FROM document_versions WHERE id=%s", (rows[0]["version_id"],),
+        ).fetchone()
+        audit(connection, "evidence.page", "allowed", user["id"])
+    image = page_image(get(source["object_key"], MAX_PDF), rows[0]["page"], rows[0]["bbox"])
+    return Response(image, media_type="image/jpeg", headers={
+        "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",
+    })
 
 
 @router.get("/api/evidence/{element_id}")

@@ -1,4 +1,4 @@
-param([switch]$WithMlflow, [switch]$WithGemini)
+param([switch]$WithoutMlflow, [switch]$Fixture, [string]$Model = 'qwen2.5:1.5b')
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath (Split-Path -Parent $PSScriptRoot)
 
@@ -13,10 +13,17 @@ if (-not (Test-Path -LiteralPath $python)) { $python = 'python' }
 if ($LASTEXITCODE -ne 0) { throw 'Échec de la préparation locale.' }
 
 $script:ComposeArgs = @('-p','maintidoc-demo','--env-file','.env.demo','-f','docker-compose.cpu.yml','-f','docker-compose.garage.yml','-f','docker-compose.application.yml')
-if ($WithMlflow) { $script:ComposeArgs += @('-f','docker-compose.mlflow.yml') }
-if ($WithGemini) {
-    & (Join-Path $PSScriptRoot 'configure_gemini.ps1')
-    $script:ComposeArgs += @('-f','docker-compose.gemini.yml')
+if (-not $WithoutMlflow) { $script:ComposeArgs += @('-f','docker-compose.mlflow.yml') }
+if (-not $Fixture) {
+    if (-not (Get-Command ollama -ErrorAction SilentlyContinue)) {
+        throw 'Installer Ollama, ou relancer avec -Fixture pour les réponses de test.'
+    }
+    $installed = & ollama list | ForEach-Object { ($_ -split '\s+')[0] }
+    foreach ($name in @($Model, 'bge-m3:latest')) {
+        if ($installed -notcontains $name) { throw "Modèle local absent. Lancer : ollama pull $name" }
+    }
+    $env:OLLAMA_MODEL = $Model
+    $script:ComposeArgs += @('-f','docker-compose.ollama.yml')
 }
 
 Invoke-DemoCompose config --quiet
@@ -40,3 +47,4 @@ try {
 }
 
 Invoke-DemoCompose up -d --build --wait
+if (-not $Fixture) { Invoke-DemoCompose exec -T api python -m scripts.reindex_text }

@@ -19,7 +19,8 @@ services:
       MLFLOW_BACKEND_STORE_URI: ${MLFLOW_BACKEND_STORE_URI:?Configurer le DSN de MLflow}
     volumes:
       - mlflow-data:/mlflow
-    networks: [private]
+    ports: ["127.0.0.1:5000:5000"]
+    networks: [private, mlflow-host]
     depends_on:
       postgres:
         condition: service_healthy
@@ -29,5 +30,7 @@ services:
       timeout: 5s
       start_period: 45s
       retries: 8
+networks:
+  mlflow-host: {}
 volumes:
   mlflow-data: {}

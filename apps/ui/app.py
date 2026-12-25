@@ -162,6 +162,21 @@ def show_operations() -> None:
             st.caption("Aucune activité pour cette période.")
 
 
+def show_feedback() -> None:
+    if not st.button("Afficher les avis"):
+        return
+    report = notify(request("GET", "/api/admin/feedback"))
+    if report is None:
+        return
+    useful, useless = st.columns(2)
+    useful.metric("Réponses utiles", report["helpful"])
+    useless.metric("Réponses à revoir", report["unhelpful"])
+    if report["recent"]:
+        st.dataframe(report["recent"], hide_index=True, column_config={
+            "date": "Date", "helpful": "Utile", "question": "Question", "comment": "Commentaire",
+        })
+
+
 def show_sources(data: dict) -> None:
     shown = set()
     for source in data["citations"]:
@@ -179,6 +194,9 @@ def show_sources(data: dict) -> None:
                 proof = result.json()
                 st.write(proof["title"])
                 st.text(proof["text"])
+            page = request("GET", f"/api/evidence/{source['element_id']}/page")
+            if not page.is_error:
+                st.image(page.content, caption=f"Page {source['page']} du manuel, passage encadré")
 
 
 def review(data: dict) -> None:
@@ -205,6 +223,21 @@ def review(data: dict) -> None:
         show_updated_response(notify(request("POST", route + "/reject", json=decision)))
 
 
+def rate(data: dict) -> None:
+    if data["status"] not in {"answered", "insufficient_evidence"}:
+        return
+    with st.form("avis-" + data["request_id"]):
+        choice = st.radio("Cette réponse est-elle utile ?", ["Oui", "Non"], index=None, horizontal=True)
+        comment = st.text_input("Commentaire facultatif", max_chars=500)
+        if st.form_submit_button("Envoyer mon avis"):
+            if choice is None:
+                st.error("Choisissez Oui ou Non.")
+            elif notify(request("PUT", f"/api/requests/{data['request_id']}/feedback", json={
+                "helpful": choice == "Oui", "comment": comment,
+            })):
+                st.success("Avis enregistré.")
+
+
 def show_result(data: dict) -> None:
     st.subheader("Réponse")
     if data["answer"]:
@@ -225,6 +258,7 @@ def show_result(data: dict) -> None:
                     json={"answer": answer, "equipment_id": equipment.strip() or None},
                 )
     show_sources(data)
+    rate(data)
     if st.button("Afficher l’historique et les tickets ouverts"):
         history = notify(request("GET", f"/api/requests/{data['request_id']}/history"))
         if history and (history["interventions"] or history["tickets"]):
@@ -264,6 +298,7 @@ try:
                 import_document()
             with operations:
                 show_operations()
+                show_feedback()
         else:
             query = st.container()
         with query:

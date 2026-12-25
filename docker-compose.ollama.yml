@@ -1,0 +1,12 @@
+services:
+  inference:
+    environment:
+      MODEL_MODE: ollama
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:1.5b}
+      OLLAMA_EMBED_MODEL: ${OLLAMA_EMBED_MODEL:-bge-m3:latest}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    networks: [private, ollama-host]
+
+networks:
+  ollama-host: {}
